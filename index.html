@@ -1,0 +1,1903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Viewport configuration for responsive layout across mobile, tablet, and desktop -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>US Life Command Center</title>
+
+  <!-- Load Inter font family for crisp legibility -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Load Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tailwind configuration with class-based dark mode and Inter font -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif']
+          },
+          boxShadow: {
+            soft: '0 2px 10px -2px rgba(15, 23, 42, 0.06), 0 1px 3px -1px rgba(15, 23, 42, 0.04)',
+            cardHover: '0 8px 24px -6px rgba(15, 23, 42, 0.12), 0 2px 6px -1px rgba(15, 23, 42, 0.06)'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Base font and smooth scrolling */
+    html {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      scroll-behavior: smooth;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.55);
+    }
+
+    /* Toast transition animation */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-toast {
+      animation: fadeSlideUp 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 antialiased">
+  <!-- App Wrapper -->
+  <div id="app" class="min-h-screen flex flex-col">
+
+    <!-- Sticky Top Header & Control Bar -->
+    <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+
+          <!-- Title, Today's Date, & Summary Pills -->
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center gap-3">
+              <div class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-blue-600 text-white shadow-sm">
+                <!-- Shield + Check SVG Icon -->
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                </svg>
+              </div>
+              <div>
+                <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                  US Life Command Center
+                </h1>
+                <p id="todayDateLabel" class="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">
+                  Loading today's date...
+                </p>
+              </div>
+            </div>
+
+            <!-- Quick Summary Stats -->
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                onclick="setQuickFilter('urgent')"
+                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/70 transition"
+                title="Click to filter urgent items"
+              >
+                <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                <span id="statDueUrgent">0 Due Soon / Overdue</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="setQuickFilter('all')"
+                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800/70 transition"
+                title="Click to show all active tasks"
+              >
+                <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                <span id="statActiveTasks">0 Active Tasks</span>
+              </button>
+
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span id="statCompletedToday">0 Completed Today</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Action Controls Toolbar -->
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Overwhelmed Mode Toggle -->
+            <button
+              id="overwhelmedBtn"
+              type="button"
+              onclick="toggleOverwhelmedMode()"
+              class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-700/70 dark:hover:bg-amber-900/50 transition shadow-soft"
+              aria-pressed="false"
+            >
+              <!-- Target / Focus Icon -->
+              <svg class="w-4 h-4 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              <span id="overwhelmedBtnLabel">Overwhelmed Mode: OFF</span>
+            </button>
+
+            <!-- Browser Notifications Button -->
+            <button
+              id="notifBtn"
+              type="button"
+              onclick="requestNotificationPermission()"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700 transition"
+              title="Enable or check browser notifications for due items"
+            >
+              <!-- Bell Icon -->
+              <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+              </svg>
+              <span id="notifBtnLabel" class="hidden sm:inline">Alerts</span>
+            </button>
+
+            <!-- Light / Dark Theme Toggle -->
+            <button
+              id="themeBtn"
+              type="button"
+              onclick="toggleTheme()"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700 transition"
+              aria-label="Toggle Light or Dark Theme"
+            >
+              <span id="themeIcon" class="w-4 h-4 flex items-center justify-center"></span>
+              <span id="themeLabel" class="hidden md:inline">Dark</span>
+            </button>
+
+            <!-- Export JSON -->
+            <button
+              type="button"
+              onclick="exportJSON()"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700 transition"
+              title="Download backup of all tasks and mail triage items as JSON"
+            >
+              <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>Export JSON</span>
+            </button>
+
+            <!-- Import JSON (triggers hidden file input) -->
+            <button
+              type="button"
+              onclick="triggerImportJSON()"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700 transition"
+              title="Restore backup from a previously exported JSON file"
+            >
+              <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+              <span>Import JSON</span>
+            </button>
+            <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" onchange="handleImportJSON(event)" />
+
+            <!-- Reset Demo Data -->
+            <button
+              type="button"
+              onclick="openResetModal()"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-rose-200 bg-rose-50/70 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60 dark:hover:bg-rose-900/50 transition"
+              title="Restore default US starter tasks and mail items"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>Reset Demo Data</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+      <!-- Explicit Privacy Guardrail Banner -->
+      <div class="rounded-2xl border border-indigo-200/80 dark:border-indigo-800/60 bg-indigo-50/80 dark:bg-indigo-950/35 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div class="flex items-start sm:items-center gap-2.5 text-xs sm:text-sm text-indigo-900 dark:text-indigo-200">
+          <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5 sm:mt-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          <p>
+            <strong class="font-semibold">Privacy First:</strong> Never store your SSN, account numbers, or passwords here—only track check-in dates and reminders. All data stays locally in your browser (<code class="font-mono text-xs bg-indigo-100 dark:bg-indigo-900/60 px-1.5 py-0.5 rounded">localStorage</code>).
+          </p>
+        </div>
+        <span class="text-[11px] font-medium text-indigo-700 dark:text-indigo-300 shrink-0">
+          Local Browser Storage Active
+        </span>
+      </div>
+
+      <!-- Quick-Add Task / Reminder Bar -->
+      <section aria-label="Add Task or Reminder" class="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-soft">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+            Quick Add Task or Reminder
+          </h2>
+          <span class="text-xs text-slate-400 dark:text-slate-500">
+            Recurring items auto-schedule next due date on completion
+          </span>
+        </div>
+
+        <form id="quickAddForm" onsubmit="handleQuickAdd(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+          <!-- Title -->
+          <div class="sm:col-span-2 lg:col-span-4">
+            <label for="taskTitleInput" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+              Task / Reminder Title
+            </label>
+            <input
+              id="taskTitleInput"
+              type="text"
+              required
+              placeholder="e.g., Pay Chase card statement or check auto insurance"
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+            />
+          </div>
+
+          <!-- Category -->
+          <div class="lg:col-span-3">
+            <label for="taskCategorySelect" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+              Category Zone
+            </label>
+            <select
+              id="taskCategorySelect"
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+            ></select>
+          </div>
+
+          <!-- Due Date -->
+          <div class="lg:col-span-2">
+            <label for="taskDueDateInput" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+              Due Date
+            </label>
+            <input
+              id="taskDueDateInput"
+              type="date"
+              required
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+            />
+          </div>
+
+          <!-- Cadence -->
+          <div class="lg:col-span-1.5">
+            <label for="taskCadenceSelect" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+              Cadence
+            </label>
+            <select
+              id="taskCadenceSelect"
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+            >
+              <option value="Once">Once</option>
+              <option value="Daily">Daily</option>
+              <option value="Weekly">Weekly</option>
+              <option value="Monthly">Monthly</option>
+              <option value="Yearly">Yearly</option>
+            </select>
+          </div>
+
+          <!-- Priority & Submit -->
+          <div class="sm:col-span-2 lg:col-span-1.5 flex flex-col justify-end">
+            <label for="taskPrioritySelect" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+              Priority
+            </label>
+            <select
+              id="taskPrioritySelect"
+              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+            >
+              <option value="High">High</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-2 lg:col-span-12 flex flex-wrap items-center justify-between gap-3 pt-1">
+            <input
+              id="taskNotesInput"
+              type="text"
+              placeholder="Optional note or checklist detail (e.g., Check autopay status, no account numbers)"
+              class="flex-1 min-w-[220px] rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/50 px-3.5 py-2 text-xs sm:text-sm text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+            />
+            <button
+              type="submit"
+              class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white shadow-sm transition cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>Add Reminder</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Overwhelmed Mode Focus Banner (Hidden unless Overwhelmed Mode is active) -->
+      <section id="overwhelmedBanner" class="hidden rounded-2xl border-2 border-amber-400 dark:border-amber-600 bg-amber-50/90 dark:bg-amber-950/40 p-5 shadow-soft">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-200 text-amber-900 dark:bg-amber-800 dark:text-amber-100 mb-1">
+              FOCUS TOP 3 TODAY
+            </span>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">
+              Overwhelmed Mode Active — Just Tackle These 3
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+              Everything else is tucked out of sight so you can breathe and make steady progress.
+            </p>
+          </div>
+          <button
+            type="button"
+            onclick="toggleOverwhelmedMode()"
+            class="self-start sm:self-center px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition"
+          >
+            Exit Overwhelmed Mode
+          </button>
+        </div>
+        <div id="overwhelmedTop3List" class="space-y-2.5"></div>
+      </section>
+
+      <!-- Normal View Filter & Search Strip -->
+      <section id="normalFilterBar" class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <!-- Status Filter Pills -->
+        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter tasks by status">
+          <button data-filter="all" onclick="setQuickFilter('all')" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold transition">All</button>
+          <button data-filter="urgent" onclick="setQuickFilter('urgent')" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold transition">Urgent / Due Soon</button>
+          <button data-filter="today" onclick="setQuickFilter('today')" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold transition">Due Today</button>
+          <button data-filter="recurring" onclick="setQuickFilter('recurring')" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold transition">Recurring</button>
+          <button data-filter="completed" onclick="setQuickFilter('completed')" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold transition">Completed</button>
+        </div>
+
+        <!-- Search Input -->
+        <div class="relative w-full md:w-72">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input
+            id="searchInput"
+            type="search"
+            oninput="renderDashboard()"
+            placeholder="Search reminders, bills, mail..."
+            class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-3.5 py-2 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+          />
+        </div>
+      </section>
+
+      <!-- All 7 Category Zones Grid -->
+      <section id="categoryZonesContainer" aria-label="Life Admin Categories" class="grid grid-cols-1 xl:grid-cols-2 gap-6"></section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200/80 dark:border-slate-800/80 bg-white/60 dark:bg-slate-900/60 mt-10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+        <span>US Life Command Center • Built for calm, consistent U.S. daily &amp; admin routines</span>
+        <span>Tip: Click the calendar icon on any item to download a <code class="font-mono">.ics</code> reminder file.</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Edit Task Modal -->
+  <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="editModalTitle" class="text-lg font-bold text-slate-900 dark:text-white">Edit Reminder</h3>
+        <button type="button" onclick="closeEditModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="editTaskForm" onsubmit="saveEditedTask(event)" class="space-y-3.5">
+        <input type="hidden" id="editTaskId" />
+
+        <div>
+          <label for="editTitle" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Title</label>
+          <input id="editTitle" type="text" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="editCategory" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Category</label>
+            <select id="editCategory" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+          </div>
+          <div>
+            <label for="editDueDate" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Due Date</label>
+            <input id="editDueDate" type="date" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="editCadence" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Cadence</label>
+            <select id="editCadence" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="Once">Once</option>
+              <option value="Daily">Daily</option>
+              <option value="Weekly">Weekly</option>
+              <option value="Monthly">Monthly</option>
+              <option value="Yearly">Yearly</option>
+            </select>
+          </div>
+          <div>
+            <label for="editPriority" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Priority</label>
+            <select id="editPriority" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="editNotes" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Notes (No SSN / Passwords)</label>
+          <textarea id="editNotes" rows="2" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            Cancel
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white transition">
+            Save Changes
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal (Custom UI instead of window.confirm) -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+    <div class="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xl space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <div>
+          <h3 id="resetModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Reset to Starter Demo Data?</h3>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">
+            This replaces your current tasks and mail triage list with the default U.S. starter items. Export JSON first if you want a backup.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          Keep My Data
+        </button>
+        <button type="button" onclick="confirmResetDemoData()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white transition">
+          Reset Demo Data
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container (Custom UI instead of alert()) -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <script>
+    /* =========================================================================
+       1. CONSTANTS, CATEGORIES, & STORAGE KEYS
+       ========================================================================= */
+    const STORAGE_KEY = 'us_life_command_center_v1';
+    const THEME_KEY = 'us_life_command_center_theme_v1';
+
+    /**
+     * Seven core life & personal admin zones tailored for U.S. daily life.
+     */
+    const CATEGORIES = [
+      {
+        id: 'insurance',
+        name: 'Insurance & Coverage Watch',
+        subtitle: 'Auto, Health/Dental/Vision, Renters/Home/Life renewals & EOBs',
+        accent: 'emerald',
+        badgeClass: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200'
+      },
+      {
+        id: 'bills',
+        name: 'Bills, Credit & Banking',
+        subtitle: 'Credit card due dates, utilities, autopay & weekly bank security scan',
+        accent: 'blue',
+        badgeClass: 'bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-200'
+      },
+      {
+        id: 'identity',
+        name: 'Identity, SSN & Official Documents',
+        subtitle: 'Credit freeze & report check-ins, ID/DMV registration & tax readiness',
+        accent: 'violet',
+        badgeClass: 'bg-violet-100 text-violet-800 dark:bg-violet-900/60 dark:text-violet-200'
+      },
+      {
+        id: 'mail',
+        name: 'Physical Mail & Paperwork Triage',
+        subtitle: 'Mailbox sweep every 2–3 days + quick status triage',
+        accent: 'amber',
+        badgeClass: 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200'
+      },
+      {
+        id: 'household',
+        name: 'Household, Laundry & Shopping',
+        subtitle: 'Laundry wash/dry/fold cycle, groceries/essentials & car/home upkeep',
+        accent: 'cyan',
+        badgeClass: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/60 dark:text-cyan-200'
+      },
+      {
+        id: 'wellness',
+        name: 'Healthy Diet & Daily Wellness',
+        subtitle: 'Healthy meals, water intake, movement/workout & sleep check-in',
+        accent: 'teal',
+        badgeClass: 'bg-teal-100 text-teal-800 dark:bg-teal-900/60 dark:text-teal-200'
+      },
+      {
+        id: 'relationships',
+        name: 'Family, Friends & Personal Relationships',
+        subtitle: 'Call/check in with loved ones, birthdays & meaningful time',
+        accent: 'rose',
+        badgeClass: 'bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200'
+      }
+    ];
+
+    /* =========================================================================
+       2. DATE & CADENCE HELPERS
+       ========================================================================= */
+
+    /**
+     * Returns local YYYY-MM-DD string for a Date object or offset days.
+     */
+    function getLocalDateString(offsetDays = 0) {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() + offsetDays);
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    /**
+     * Parses YYYY-MM-DD safely into a local midnight Date object.
+     */
+    function parseLocalDate(dateStr) {
+      if (!dateStr) return null;
+      const parts = dateStr.split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return null;
+      return new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0, 0);
+    }
+
+    /**
+     * Formats YYYY-MM-DD into a human-friendly short label (e.g., "Dec 15, 2026").
+     */
+    function formatShortDate(dateStr) {
+      const d = parseLocalDate(dateStr);
+      if (!d) return 'No date';
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    /**
+     * Computes the next due date when a recurring task is completed.
+     * Ensures the new due date advances cleanly past today if overdue.
+     */
+    function computeNextDueDate(currentDueStr, cadence) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      let base = parseLocalDate(currentDueStr) || new Date(today);
+      if (base < today) {
+        base = new Date(today);
+      }
+
+      const next = new Date(base);
+      switch (cadence) {
+        case 'Daily':
+          next.setDate(next.getDate() + 1);
+          break;
+        case 'Weekly':
+          next.setDate(next.getDate() + 7);
+          break;
+        case 'Monthly':
+          next.setMonth(next.getMonth() + 1);
+          break;
+        case 'Yearly':
+          next.setFullYear(next.getFullYear() + 1);
+          break;
+        default:
+          return currentDueStr;
+      }
+
+      const y = next.getFullYear();
+      const m = String(next.getMonth() + 1).padStart(2, '0');
+      const day = String(next.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    /**
+     * Determines urgency badge metadata for a task.
+     */
+    function getUrgencyInfo(task) {
+      if (task.completed) {
+        return {
+          code: 'completed',
+          label: 'Completed',
+          rank: 5,
+          badgeClass: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200'
+        };
+      }
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const due = parseLocalDate(task.dueDate);
+
+      if (!due) {
+        return {
+          code: 'upcoming',
+          label: 'Upcoming',
+          rank: 4,
+          badgeClass: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+        };
+      }
+
+      const diffDays = Math.round((due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+
+      if (diffDays < 0) {
+        return {
+          code: 'overdue',
+          label: `Overdue (${Math.abs(diffDays)}d)`,
+          rank: 1,
+          badgeClass: 'bg-rose-100 text-rose-800 dark:bg-rose-900/70 dark:text-rose-200'
+        };
+      }
+      if (diffDays === 0) {
+        return {
+          code: 'today',
+          label: 'Due Today',
+          rank: 2,
+          badgeClass: 'bg-amber-100 text-amber-900 dark:bg-amber-900/70 dark:text-amber-200'
+        };
+      }
+      if (diffDays <= 3) {
+        return {
+          code: 'soon',
+          label: `Due in ${diffDays}d`,
+          rank: 3,
+          badgeClass: 'bg-orange-100 text-orange-800 dark:bg-orange-900/60 dark:text-orange-200'
+        };
+      }
+
+      return {
+        code: 'upcoming',
+        label: 'Upcoming',
+        rank: 4,
+        badgeClass: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+      };
+    }
+
+    /* =========================================================================
+       3. DEFAULT U.S. STARTER DATA
+       ========================================================================= */
+
+    function createDefaultState() {
+      const todayStr = getLocalDateString(0);
+      return {
+        overwhelmedMode: false,
+        activeFilter: 'all',
+        lastNotifiedDate: null,
+        tasks: [
+          // Insurance & Coverage Watch
+          {
+            id: 'ins-1',
+            title: 'Auto insurance renewal & digital proof-of-insurance card check',
+            category: 'insurance',
+            dueDate: getLocalDateString(2),
+            cadence: 'Monthly',
+            priority: 'High',
+            notes: 'Confirm active policy card is saved offline in wallet/phone for traffic stops.',
+            completed: false,
+            completedDate: null
+          },
+          {
+            id: 'ins-2',
+            title: 'Health, Dental & Vision open enrollment & EOB / claim mail check',
+            category: 'insurance',
+            dueDate: getLocalDateString(5),
+            cadence: 'Monthly',
+            priority: 'High',
+            notes: 'Match Explanation of Benefits (EOB) letters against doctor/dental bills before paying.',
+            completed: false,
+            completedDate: null
+          },
+          {
+            id: 'ins-3',
+            title: 'Renters / Home & Life insurance coverage & beneficiary review',
+            category: 'insurance',
+            dueDate: getLocalDateString(25),
+            cadence: 'Yearly',
+            priority: 'Medium',
+            notes: 'Check deductible amounts, property coverage limits, and policy renewal rate.',
+            completed: false,
+            completedDate: null
+          },
+
+          // Bills, Credit & Banking
+          {
+            id: 'bill-1',
+            title: 'Credit card payment due date & statement balance check',
+            category: 'bills',
+            dueDate: getLocalDateString(0),
+            cadence: 'Monthly',
+            priority: 'High',
+            notes: 'Pay statement balance in full or above minimum to protect credit score & avoid APR.',
+            completed: false,
+            completedDate: null
+          },
+          {
+            id: 'bill-2',
+            title: 'Rent, utilities, phone & internet bills + autopay check',
+            category: 'bills',
+            dueDate: getLocalDateString(3),
+            cadence: 'Monthly',
+            priority: 'High',
+            notes: 'Verify autopay drafts cleared cleanly with enough checking buffer.',
+            completed: false,
+            completedDate: null
+          },
+          {
+            id: 'bill-3',
+            title: 'Weekly bank & credit card transaction security scan',
+            category: 'bills',
+            dueDate: getLocalDateString(1),
+            cadence: 'Weekly',
+            priority: 'High',
+            notes: 'Spot unfamiliar charges or unexpected recurring subscriptions early.',
+            completed: false,
+            completedDate: null
+          },
+
+          // Identity, SSN & Official Documents
+          {
+            id: 'id-1',
+            title: 'Monthly credit report & credit freeze status check',
+            category: 'identity',
+            dueDate: getLocalDateString(4),
+            cadence: 'Monthly',
+            priority: 'High',
+            notes: 'Check credit bureaus & freeze status—never record SSN or passwords here.',
+            completed: false,
+            completedDate: null
+          },
+          {
+            id: 'id-2',
+            title: "Driver's license / REAL ID & vehicle registration renewal check",
+            category: 'identity',
+            dueDate: getLocalDateString(14),
+            cadence: 'Yearly',
+            priority: 'Medium',
+            notes: 'Check DMV expiration dates and inspection/smog requirements early.',
+            completed: false,
+            completedDate: null
+          },
+          {
+            id: 'id-3',
+            title: 'Tax documents readiness check (W-2, 1099 & deductions folder)',
+            category: 'identity',
+            dueDate: getLocalDateString(18),
+            cadence: 'Monthly',
+            priority: 'Low',
+            notes: 'Keep tax notices and forms organized in one dedicated folder.',
+            completed: false,
+            completedDate: null
+          },
+
+          // Physical Mail & Paperwork Triage
+          {
+            id: 'mail-1',
+            title: 'Mailbox sweep & sort urgent letters (IRS, DMV, insurance, bank)',
+            category: 'mail',
+            dueDate: getLocalDateString(0),
+            cadence: 'Weekly',
+            priority: 'High',
+            notes: 'Clear mailbox every 2–3 days so time-sensitive notices never sit unopened.',
+            completed: false,
+            completedDate: null
+          },
+          {
+            id: 'mail-2',
+            title: 'Shred junk credit offers & file/archive resolved statements',
+            category: 'mail',
+            dueDate: getLocalDateString(6),
+            cadence: 'Weekly',
+            priority: 'Low',
+            notes: 'Keep important receipts, warranties, and official notices neatly filed.',
+            completed: false,
+            completedDate: null
+          },
+
+          // Household, Laundry & Shopping
+          {
+            id: 'home-1',
+            title: 'Laundry cycle: wash, dry, fold & put away',
+            category: 'household',
+            dueDate: getLocalDateString(0),
+            cadence: 'Weekly',
+            priority: 'Medium',
+            notes: 'Avoid leaving clean clothes sitting in dryer or basket.',
+            completed: false,
+            completedDate: null
+          },
+          {
+            id: 'home-2',
+            title: 'Groceries & household essentials shopping run',
+            category: 'household',
+            dueDate: getLocalDateString(2),
+            cadence: 'Weekly',
+            priority: 'Medium',
+            notes: 'Check pantry staples, detergent, paper goods, and fresh produce before going.',
+            completed: false,
+            completedDate: null
+          },
+          {
+            id: 'home-3',
+            title: 'Car & home maintenance check-in (oil, tires, filters)',
+            category: 'household',
+            dueDate: getLocalDateString(12),
+            cadence: 'Monthly',
+            priority: 'Low',
+            notes: 'Check tire pressure, fluid/oil mileage, and home filter replacement dates.',
+            completed: false,
+            completedDate: null
+          },
+
+          // Healthy Diet & Daily Wellness
+          {
+            id: 'well-1',
+            title: 'Healthy meals & steady water hydration check-in',
+            category: 'wellness',
+            dueDate: todayStr,
+            cadence: 'Daily',
+            priority: 'High',
+            notes: 'Prioritize balanced protein, fiber, and regular water throughout the day.',
+            completed: false,
+            completedDate: null
+          },
+          {
+            id: 'well-2',
+            title: 'Daily movement / walk & wind-down sleep check-in',
+            category: 'wellness',
+            dueDate: todayStr,
+            cadence: 'Daily',
+            priority: 'Medium',
+            notes: 'Even a 20–30 minute walk and consistent bedtime protects energy.',
+            completed: false,
+            completedDate: null
+          },
+
+          // Family, Friends & Personal Relationships
+          {
+            id: 'rel-1',
+            title: 'Call or video check-in with family / close loved ones',
+            category: 'relationships',
+            dueDate: getLocalDateString(1),
+            cadence: 'Weekly',
+            priority: 'Medium',
+            notes: 'Stay connected despite busy U.S. work and errand schedules.',
+            completed: false,
+            completedDate: null
+          },
+          {
+            id: 'rel-2',
+            title: 'Check upcoming birthdays & personal milestones',
+            category: 'relationships',
+            dueDate: getLocalDateString(9),
+            cadence: 'Monthly',
+            priority: 'Low',
+            notes: 'Send a thoughtful message, card, or plan ahead for family gatherings.',
+            completed: false,
+            completedDate: null
+          }
+        ],
+
+        // Quick status triage items inside Physical Mail & Paperwork Triage
+        mailTriage: [
+          {
+            id: 'mt-1',
+            label: 'Utility / Billing Notice Envelope',
+            status: 'Action/Pay Needed'
+          },
+          {
+            id: 'mt-2',
+            label: 'Insurance / Benefits Letter',
+            status: 'Unopened'
+          },
+          {
+            id: 'mt-3',
+            label: 'Old Promotional & Bank Flyers',
+            status: 'Filed/Shredded'
+          }
+        ]
+      };
+    }
+
+    /* =========================================================================
+       4. APPLICATION STATE & PERSISTENCE
+       ========================================================================= */
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.tasks)) return createDefaultState();
+        return {
+          overwhelmedMode: Boolean(parsed.overwhelmedMode),
+          activeFilter: parsed.activeFilter || 'all',
+          lastNotifiedDate: parsed.lastNotifiedDate || null,
+          tasks: parsed.tasks,
+          mailTriage: Array.isArray(parsed.mailTriage) ? parsed.mailTriage : createDefaultState().mailTriage
+        };
+      } catch (err) {
+        console.error('Failed to load state from localStorage:', err);
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.error('Failed to save state to localStorage:', err);
+        showToast('Could not save to browser storage.', 'error');
+      }
+    }
+
+    /* =========================================================================
+       5. THEME MANAGEMENT (LIGHT / DARK)
+       ========================================================================= */
+
+    function initTheme() {
+      const savedTheme = localStorage.getItem(THEME_KEY);
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = savedTheme ? savedTheme === 'dark' : prefersDark;
+      applyTheme(isDark);
+    }
+
+    function applyTheme(isDark) {
+      const root = document.documentElement;
+      if (isDark) {
+        root.classList.add('dark');
+      } else {
+        root.classList.remove('dark');
+      }
+      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+
+      const themeLabel = document.getElementById('themeLabel');
+      const themeIcon = document.getElementById('themeIcon');
+      if (themeLabel) themeLabel.textContent = isDark ? 'Light' : 'Dark';
+      if (themeIcon) {
+        themeIcon.innerHTML = isDark
+          ? '<svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>'
+          : '<svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>';
+      }
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.contains('dark');
+      applyTheme(!isDark);
+    }
+
+    /* =========================================================================
+       6. TOAST NOTIFICATIONS & BROWSER ALERTS
+       ========================================================================= */
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+
+      const styles = {
+        info: 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 border-slate-700',
+        success: 'bg-emerald-700 text-white border-emerald-600',
+        warning: 'bg-amber-600 text-white border-amber-500',
+        error: 'bg-rose-700 text-white border-rose-600'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `animate-toast pointer-events-auto rounded-xl border px-4 py-3 text-xs sm:text-sm font-medium shadow-lg ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => toast.remove(), 220);
+      }, 3200);
+    }
+
+    function updateNotificationButtonLabel() {
+      const label = document.getElementById('notifBtnLabel');
+      if (!label) return;
+      if (!('Notification' in window)) {
+        label.textContent = 'No Alerts';
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        label.textContent = 'Alerts On';
+      } else if (Notification.permission === 'denied') {
+        label.textContent = 'Blocked';
+      } else {
+        label.textContent = 'Enable Alerts';
+      }
+    }
+
+    async function requestNotificationPermission() {
+      if (!('Notification' in window)) {
+        showToast('Browser notifications are not supported in this browser.', 'warning');
+        return;
+      }
+
+      if (Notification.permission === 'granted') {
+        triggerDueSummaryNotification(true);
+        return;
+      }
+
+      try {
+        const permission = await Notification.requestPermission();
+        updateNotificationButtonLabel();
+        if (permission === 'granted') {
+          showToast('Browser alerts enabled! Checking due items...', 'success');
+          triggerDueSummaryNotification(true);
+        } else {
+          showToast('Notification permission was not granted.', 'warning');
+        }
+      } catch (err) {
+        showToast('Unable to request notification permission.', 'error');
+      }
+    }
+
+    function triggerDueSummaryNotification(forceShow = false) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const todayStr = getLocalDateString(0);
+      if (!forceShow && state.lastNotifiedDate === todayStr) return;
+
+      const urgentTasks = state.tasks.filter((t) => {
+        const u = getUrgencyInfo(t);
+        return !t.completed && (u.code === 'overdue' || u.code === 'today' || u.code === 'soon');
+      });
+
+      if (urgentTasks.length > 0 || forceShow) {
+        const bodyText = urgentTasks.length > 0
+          ? `You have ${urgentTasks.length} overdue, today, or due-soon reminder(s). Top item: ${urgentTasks[0].title}`
+          : 'All due-soon reminders are clear right now!';
+
+        try {
+          new Notification('US Life Command Center', {
+            body: bodyText
+          });
+          state.lastNotifiedDate = todayStr;
+          saveState();
+        } catch (err) {
+          console.error('Notification error:', err);
+        }
+      }
+    }
+
+    /* =========================================================================
+       7. TASK CRUD, RECURRING AUTO-RESET, SNOOZE, & CALENDAR (.ICS) EXPORT
+       ========================================================================= */
+
+    function populateCategorySelects() {
+      const selects = [document.getElementById('taskCategorySelect'), document.getElementById('editCategory')];
+      selects.forEach((sel) => {
+        if (!sel) return;
+        sel.innerHTML = CATEGORIES.map(
+          (cat) => `<option value="${escapeHtml(cat.id)}">${escapeHtml(cat.name)}</option>`
+        ).join('');
+      });
+    }
+
+    function handleQuickAdd(event) {
+      event.preventDefault();
+      const titleInput = document.getElementById('taskTitleInput');
+      const catSelect = document.getElementById('taskCategorySelect');
+      const dueInput = document.getElementById('taskDueDateInput');
+      const cadenceSelect = document.getElementById('taskCadenceSelect');
+      const prioritySelect = document.getElementById('taskPrioritySelect');
+      const notesInput = document.getElementById('taskNotesInput');
+
+      const title = titleInput.value.trim();
+      if (!title) return;
+
+      const newTask = {
+        id: 'task-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+        title,
+        category: catSelect.value,
+        dueDate: dueInput.value || getLocalDateString(0),
+        cadence: cadenceSelect.value,
+        priority: prioritySelect.value,
+        notes: notesInput.value.trim(),
+        completed: false,
+        completedDate: null
+      };
+
+      state.tasks.unshift(newTask);
+      saveState();
+
+      titleInput.value = '';
+      notesInput.value = '';
+      dueInput.value = getLocalDateString(0);
+      cadenceSelect.value = 'Once';
+      prioritySelect.value = 'Medium';
+
+      showToast('Reminder added to your dashboard.', 'success');
+      renderDashboard();
+    }
+
+    /**
+     * Toggles task completion.
+     * For recurring tasks (Daily, Weekly, Monthly, Yearly), completing advances
+     * the due date automatically so the routine stays active without manual re-entry.
+     */
+    function toggleTaskComplete(taskId) {
+      const task = state.tasks.find((t) => t.id === taskId);
+      if (!task) return;
+
+      const todayStr = getLocalDateString(0);
+
+      if (!task.completed) {
+        if (task.cadence && task.cadence !== 'Once') {
+          const nextDue = computeNextDueDate(task.dueDate, task.cadence);
+          task.dueDate = nextDue;
+          task.completed = false;
+          task.completedDate = todayStr;
+          saveState();
+          showToast(
+            `Completed & auto-scheduled next ${task.cadence.toLowerCase()} reminder for ${formatShortDate(nextDue)}.`,
+            'success'
+          );
+        } else {
+          task.completed = true;
+          task.completedDate = todayStr;
+          saveState();
+          showToast('Marked as completed.', 'success');
+        }
+      } else {
+        task.completed = false;
+        task.completedDate = null;
+        saveState();
+        showToast('Marked as active again.', 'info');
+      }
+
+      renderDashboard();
+    }
+
+    /**
+     * Snoozes a task forward by N days (default +1 day).
+     */
+    function snoozeTask(taskId, days = 1) {
+      const task = state.tasks.find((t) => t.id === taskId);
+      if (!task) return;
+
+      const base = parseLocalDate(task.dueDate) || new Date();
+      base.setDate(base.getDate() + days);
+
+      const y = base.getFullYear();
+      const m = String(base.getMonth() + 1).padStart(2, '0');
+      const d = String(base.getDate()).padStart(2, '0');
+      task.dueDate = `${y}-${m}-${d}`;
+      task.completed = false;
+
+      saveState();
+      showToast(`Snoozed to ${formatShortDate(task.dueDate)}.`, 'info');
+      renderDashboard();
+    }
+
+    function deleteTask(taskId) {
+      const idx = state.tasks.findIndex((t) => t.id === taskId);
+      if (idx === -1) return;
+      state.tasks.splice(idx, 1);
+      saveState();
+      showToast('Reminder removed.', 'info');
+      renderDashboard();
+    }
+
+    /* =========================================================================
+       8. EDIT MODAL & MAIL TRIAGE STATUS UPDATES
+       ========================================================================= */
+
+    function openEditModal(taskId) {
+      const task = state.tasks.find((t) => t.id === taskId);
+      if (!task) return;
+
+      document.getElementById('editTaskId').value = task.id;
+      document.getElementById('editTitle').value = task.title;
+      document.getElementById('editCategory').value = task.category;
+      document.getElementById('editDueDate').value = task.dueDate || getLocalDateString(0);
+      document.getElementById('editCadence').value = task.cadence || 'Once';
+      document.getElementById('editPriority').value = task.priority || 'Medium';
+      document.getElementById('editNotes').value = task.notes || '';
+
+      const modal = document.getElementById('editModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEditModal() {
+      const modal = document.getElementById('editModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveEditedTask(event) {
+      event.preventDefault();
+      const id = document.getElementById('editTaskId').value;
+      const task = state.tasks.find((t) => t.id === id);
+      if (!task) return;
+
+      task.title = document.getElementById('editTitle').value.trim();
+      task.category = document.getElementById('editCategory').value;
+      task.dueDate = document.getElementById('editDueDate').value;
+      task.cadence = document.getElementById('editCadence').value;
+      task.priority = document.getElementById('editPriority').value;
+      task.notes = document.getElementById('editNotes').value.trim();
+
+      saveState();
+      closeEditModal();
+      showToast('Reminder updated.', 'success');
+      renderDashboard();
+    }
+
+    function updateMailTriageStatus(itemId, newStatus) {
+      const item = state.mailTriage.find((m) => m.id === itemId);
+      if (!item) return;
+      item.status = newStatus;
+      saveState();
+      showToast(`Mail status set to "${newStatus}".`, 'info');
+      renderDashboard();
+    }
+
+    function addMailTriageItem(event) {
+      event.preventDefault();
+      const input = document.getElementById('newMailLabelInput');
+      const statusSel = document.getElementById('newMailStatusSelect');
+      if (!input) return;
+      const label = input.value.trim();
+      if (!label) return;
+
+      state.mailTriage.push({
+        id: 'mt-' + Date.now(),
+        label,
+        status: statusSel ? statusSel.value : 'Unopened'
+      });
+      saveState();
+      input.value = '';
+      showToast('Mail triage item added.', 'success');
+      renderDashboard();
+    }
+
+    function removeMailTriageItem(itemId) {
+      state.mailTriage = state.mailTriage.filter((m) => m.id !== itemId);
+      saveState();
+      renderDashboard();
+    }
+
+    /* =========================================================================
+       9. CALENDAR (.ICS) EXPORT
+       ========================================================================= */
+
+    function escapeIcsText(str) {
+      return String(str || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/;/g, '\\;')
+        .replace(/,/g, '\\,')
+        .replace(/\r?\n/g, '\\n');
+    }
+
+    function downloadICS(taskId) {
+      const task = state.tasks.find((t) => t.id === taskId);
+      if (!task) return;
+
+      const cleanDate = (task.dueDate || getLocalDateString(0)).replace(/-/g, '');
+      const nextDay = computeNextDueDate(task.dueDate || getLocalDateString(0), 'Daily').replace(/-/g, '');
+      const catObj = CATEGORIES.find((c) => c.id === task.category);
+      const catName = catObj ? catObj.name : 'US Life Command Center';
+
+      let rruleLine = '';
+      if (task.cadence === 'Daily') rruleLine = 'RRULE:FREQ=DAILY\r\n';
+      else if (task.cadence === 'Weekly') rruleLine = 'RRULE:FREQ=WEEKLY\r\n';
+      else if (task.cadence === 'Monthly') rruleLine = 'RRULE:FREQ=MONTHLY\r\n';
+      else if (task.cadence === 'Yearly') rruleLine = 'RRULE:FREQ=YEARLY\r\n';
+
+      const dtStamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+      const uid = `${task.id}@uslifecommandcenter.local`;
+
+      const icsContent = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//US Life Command Center//EN',
+        'CALSCALE:GREGORIAN',
+        'BEGIN:VEVENT',
+        `UID:${uid}`,
+        `DTSTAMP:${dtStamp}`,
+        `DTSTART;VALUE=DATE:${cleanDate}`,
+        `DTEND;VALUE=DATE:${nextDay}`,
+        rruleLine ? rruleLine.trim() : null,
+        `SUMMARY:${escapeIcsText(task.title)}`,
+        `DESCRIPTION:${escapeIcsText(`${catName}${task.notes ? ' - ' + task.notes : ''}`)}`,
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ]
+        .filter(Boolean)
+        .join('\r\n');
+
+      const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const slug = task.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 36);
+      link.href = url;
+      link.download = `${slug || 'reminder'}.ics`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast('Downloaded .ics calendar file for Apple/Google Calendar.', 'success');
+    }
+
+    /* =========================================================================
+       10. EXPORT / IMPORT JSON & RESET DEMO DATA
+       ========================================================================= */
+
+    function exportJSON() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        app: 'US Life Command Center',
+        version: 1,
+        tasks: state.tasks,
+        mailTriage: state.mailTriage
+      };
+      const jsonStr = JSON.stringify(payload, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `us-life-command-center-${getLocalDateString(0)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('Exported backup JSON file.', 'success');
+    }
+
+    function triggerImportJSON() {
+      const input = document.getElementById('importJsonInput');
+      if (input) {
+        input.value = '';
+        input.click();
+      }
+    }
+
+    function handleImportJSON(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || !Array.isArray(parsed.tasks)) {
+            showToast('Invalid JSON backup file: missing tasks array.', 'error');
+            return;
+          }
+          state.tasks = parsed.tasks;
+          if (Array.isArray(parsed.mailTriage)) {
+            state.mailTriage = parsed.mailTriage;
+          }
+          saveState();
+          showToast(`Imported ${state.tasks.length} reminders successfully.`, 'success');
+          renderDashboard();
+        } catch (err) {
+          showToast('Could not parse JSON file. Please check file format.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function openResetModal() {
+      const modal = document.getElementById('resetModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById('resetModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmResetDemoData() {
+      state = createDefaultState();
+      saveState();
+      closeResetModal();
+      showToast('Restored default U.S. starter reminders.', 'success');
+      renderDashboard();
+    }
+
+    /* =========================================================================
+       11. OVERWHELMED MODE & FILTERING
+       ========================================================================= */
+
+    function toggleOverwhelmedMode() {
+      state.overwhelmedMode = !state.overwhelmedMode;
+      saveState();
+      renderDashboard();
+    }
+
+    function setQuickFilter(filterKey) {
+      if (state.overwhelmedMode) {
+        state.overwhelmedMode = false;
+      }
+      state.activeFilter = filterKey;
+      saveState();
+      renderDashboard();
+    }
+
+    function getPriorityWeight(priority) {
+      if (priority === 'High') return 1;
+      if (priority === 'Medium') return 2;
+      return 3;
+    }
+
+    /**
+     * Picks the Top 3 most urgent/important incomplete tasks for Overwhelmed Mode.
+     */
+    function getTop3FocusTasks() {
+      return state.tasks
+        .filter((t) => !t.completed)
+        .sort((a, b) => {
+          const uA = getUrgencyInfo(a).rank;
+          const uB = getUrgencyInfo(b).rank;
+          if (uA !== uB) return uA - uB;
+          const pA = getPriorityWeight(a.priority);
+          const pB = getPriorityWeight(b.priority);
+          if (pA !== pB) return pA - pB;
+          return (a.dueDate || '').localeCompare(b.dueDate || '');
+        })
+        .slice(0, 3);
+    }
+
+    function matchesActiveFilter(task, query) {
+      const urgency = getUrgencyInfo(task);
+
+      if (query) {
+        const hay = `${task.title} ${task.notes || ''} ${task.cadence} ${task.priority}`.toLowerCase();
+        if (!hay.includes(query)) return false;
+      }
+
+      switch (state.activeFilter) {
+        case 'urgent':
+          return !task.completed && (urgency.code === 'overdue' || urgency.code === 'today' || urgency.code === 'soon');
+        case 'today':
+          return !task.completed && urgency.code === 'today';
+        case 'recurring':
+          return !task.completed && task.cadence && task.cadence !== 'Once';
+        case 'completed':
+          return Boolean(task.completed);
+        case 'all':
+        default:
+          return true;
+      }
+    }
+
+    /* =========================================================================
+       12. RENDERING ENGINE
+       ========================================================================= */
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderHeaderAndStats() {
+      const now = new Date();
+      const dateEl = document.getElementById('todayDateLabel');
+      if (dateEl) {
+        dateEl.textContent = now.toLocaleDateString('en-US', {
+          weekday: 'long',
+          month: 'long',
+          day: 'numeric',
+          year: 'numeric'
+        });
+      }
+
+      const todayStr = getLocalDateString(0);
+      let dueUrgentCount = 0;
+      let activeCount = 0;
+      let completedTodayCount = 0;
+
+      state.tasks.forEach((t) => {
+        if (t.completed) {
+          if (t.completedDate === todayStr) completedTodayCount += 1;
+        } else {
+          activeCount += 1;
+          const u = getUrgencyInfo(t);
+          if (u.code === 'overdue' || u.code === 'today' || u.code === 'soon') {
+            dueUrgentCount += 1;
+          }
+        }
+      });
+
+      document.getElementById('statDueUrgent').textContent = `${dueUrgentCount} Due Soon / Overdue`;
+      document.getElementById('statActiveTasks').textContent = `${activeCount} Active Tasks`;
+      document.getElementById('statCompletedToday').textContent = `${completedTodayCount} Completed Today`;
+
+      // Update Overwhelmed Mode button state
+      const btn = document.getElementById('overwhelmedBtn');
+      const label = document.getElementById('overwhelmedBtnLabel');
+      if (btn && label) {
+        btn.setAttribute('aria-pressed', String(state.overwhelmedMode));
+        if (state.overwhelmedMode) {
+          btn.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-amber-500 bg-amber-500 text-white hover:bg-amber-600 transition shadow-sm';
+          label.textContent = 'Overwhelmed Mode: ON';
+        } else {
+          btn.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-700/70 dark:hover:bg-amber-900/50 transition shadow-soft';
+          label.textContent = 'Overwhelmed Mode: OFF';
+        }
+      }
+
+      // Update filter pills
+      document.querySelectorAll('.filter-pill').forEach((pill) => {
+        const isActive = pill.dataset.filter === state.activeFilter && !state.overwhelmedMode;
+        pill.className = isActive
+          ? 'filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs transition cursor-pointer'
+          : 'filter-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer';
+      });
+    }
+
+    function renderTaskRow(task, compact = false) {
+      const urgency = getUrgencyInfo(task);
+      const cat = CATEGORIES.find((c) => c.id === task.category);
+      const priorityColors = {
+        High: 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800/60',
+        Medium: 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50 border-blue-200 dark:border-blue-800/60',
+        Low: 'text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700'
+      };
+
+      return `
+        <div class="group rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/45 hover:bg-white dark:hover:bg-slate-800/80 p-3.5 transition shadow-2xs hover:shadow-soft">
+          <div class="flex items-start gap-3">
+            <!-- Checkbox -->
+            <button
+              type="button"
+              onclick="toggleTaskComplete('${escapeHtml(task.id)}')"
+              aria-label="${task.completed ? 'Mark incomplete' : 'Mark complete'}"
+              class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition cursor-pointer ${
+                task.completed
+                  ? 'bg-emerald-600 border-emerald-600 text-white'
+                  : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 hover:border-blue-500'
+              }"
+            >
+              ${
+                task.completed
+                  ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>'
+                  : ''
+              }
+            </button>
+
+            <!-- Content -->
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-sm font-semibold ${
+                  task.completed ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-slate-100'
+                }">
+                  ${escapeHtml(task.title)}
+                </span>
+
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${urgency.badgeClass}">
+                  ${escapeHtml(urgency.label)}
+                </span>
+
+                ${
+                  task.cadence && task.cadence !== 'Once'
+                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                        ${escapeHtml(task.cadence)}
+                      </span>`
+                    : ''
+                }
+
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${priorityColors[task.priority] || priorityColors.Medium}">
+                  ${escapeHtml(task.priority || 'Medium')}
+                </span>
+
+                ${
+                  compact && cat
+                    ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium ${cat.badgeClass}">${escapeHtml(cat.name)}</span>`
+                    : ''
+                }
+              </div>
+
+              ${
+                task.notes
+                  ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">${escapeHtml(task.notes)}</p>`
+                  : ''
+              }
+
+              <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5 pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
+                <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  Due: <strong class="text-slate-700 dark:text-slate-200">${escapeHtml(formatShortDate(task.dueDate))}</strong>
+                </span>
+
+                <!-- Quick Action Buttons -->
+                <div class="flex items-center gap-1">
+                  ${
+                    !task.completed
+                      ? `<button
+                          type="button"
+                          onclick="snoozeTask('${escapeHtml(task.id)}', 1)"
+                          class="px-2 py-1 rounded-lg text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition cursor-pointer"
+                          title="Snooze by 1 day"
+                        >
+                          +1d Snooze
+                        </button>`
+                      : ''
+                  }
+
+                  <button
+                    type="button"
+                    onclick="downloadICS('${escapeHtml(task.id)}')"
+                    class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/60 transition cursor-pointer"
+                    title="Download .ics calendar reminder"
+                  >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    <span>.ics</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onclick="openEditModal('${escapeHtml(task.id)}')"
+                    class="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-700 transition cursor-pointer"
+                    title="Edit reminder"
+                    aria-label="Edit reminder"
+                  >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                  </button>
+
+                  <button
+                    type="button"
+                    onclick="deleteTask('${escapeHtml(task.id)}')"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition cursor-pointer"
+                    title="Delete reminder"
+                    aria-label="Delete reminder"
+                  >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMailTriageBlock() {
+      const statuses = ['Unopened', 'Action/Pay Needed', 'Filed/Shredded'];
+      const statusBadge = {
+        'Unopened': 'bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-200',
+        'Action/Pay Needed': 'bg-rose-100 text-rose-800 dark:bg-rose-900/70 dark:text-rose-200',
+        'Filed/Shredded': 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200'
+      };
+
+      const rowsHtml = state.mailTriage
+        .map(
+          (item) => `
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-xl border border-amber-200/70 dark:border-amber-800/50 bg-amber-50/50 dark:bg-amber-950/25 px-3 py-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${statusBadge[item.status] || statusBadge['Unopened']}">
+                ${escapeHtml(item.status)}
+              </span>
+              <span class="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200 truncate">
+                ${escapeHtml(item.label)}
+              </span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${statuses
+                .map(
+                  (st) => `<button
+                    type="button"
+                    onclick="updateMailTriageStatus('${escapeHtml(item.id)}', '${escapeHtml(st)}')"
+                    class="px-2 py-1 rounded-lg text-[11px] font-medium border transition cursor-pointer ${
+                      item.status === st
+                        ? 'bg-amber-600 text-white border-amber-600'
+                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
+                    }"
+                  >${st === 'Action/Pay Needed' ? 'Action/Pay' : st === 'Filed/Shredded' ? 'Filed/Shred' : st}</button>`
+                )
+                .join('')}
+              <button
+                type="button"
+                onclick="removeMailTriageItem('${escapeHtml(item.id)}')"
+                class="p-1 rounded-lg text-slate-400 hover:text-rose-600 transition cursor-pointer"
+                title="Remove mail item"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+
+      return `
+        <div class="mt-4 pt-4 border-t border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+              Quick Mail Triage Pills
+            </span>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400">2–3 day sweep</span>
+          </div>
+          <div class="space-y-2">${rowsHtml}</div>
+          <form onsubmit="addMailTriageItem(event)" class="flex items-center gap-2 pt-1">
+            <input
+              id="newMailLabelInput"
+              type="text"
+              placeholder="Add piece of mail (e.g., DMV notice)..."
+              class="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+            />
+            <select
+              id="newMailStatusSelect"
+              class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white"
+            >
+              <option value="Unopened">Unopened</option>
+              <option value="Action/Pay Needed">Action/Pay Needed</option>
+              <option value="Filed/Shredded">Filed/Shredded</option>
+            </select>
+            <button
+              type="submit"
+              class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white transition cursor-pointer"
+            >
+              Add
+            </button>
+          </form>
+        </div>
+      `;
+    }
+
+    function renderDashboard() {
+      renderHeaderAndStats();
+
+      const overwhelmedBanner = document.getElementById('overwhelmedBanner');
+      const overwhelmedList = document.getElementById('overwhelmedTop3List');
+      const normalFilterBar = document.getElementById('normalFilterBar');
+      const zonesContainer = document.getElementById('categoryZonesContainer');
+
+      if (state.overwhelmedMode) {
+        overwhelmedBanner.classList.remove('hidden');
+        normalFilterBar.classList.add('hidden');
+        zonesContainer.classList.add('hidden');
+
+        const top3 = getTop3FocusTasks();
+        if (top3.length === 0) {
+          overwhelmedList.innerHTML = `
+            <div class="rounded-xl bg-white/90 dark:bg-slate-900/80 p-4 text-sm text-emerald-700 dark:text-emerald-300 font-medium">
+              All active tasks are done! Take a breather.
+            </div>
+          `;
+        } else {
+          overwhelmedList.innerHTML = top3.map((t) => renderTaskRow(t, true)).join('');
+        }
+        return;
+      }
+
+      overwhelmedBanner.classList.add('hidden');
+      normalFilterBar.classList.remove('hidden');
+      zonesContainer.classList.remove('hidden');
+
+      const query = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+
+      zonesContainer.innerHTML = CATEGORIES.map((cat) => {
+        const catTasks = state.tasks
+          .filter((t) => t.category === cat.id && matchesActiveFilter(t, query))
+          .sort((a, b) => {
+            const uA = getUrgencyInfo(a).rank;
+            const uB = getUrgencyInfo(b).rank;
+            if (uA !== uB) return uA - uB;
+            return (a.dueDate || '').localeCompare(b.dueDate || '');
+          });
+
+        const totalInCat = state.tasks.filter((t) => t.category === cat.id && !t.completed).length;
+
+        const tasksHtml =
+          catTasks.length > 0
+            ? `<div class="space-y-2.5">${catTasks.map((t) => renderTaskRow(t, false)).join('')}</div>`
+            : `<div class="rounded-xl border border-dashed border-slate-200 dark:border-slate-800 p-4 text-center text-xs text-slate-400 dark:text-slate-500">
+                No matching items in this zone right now.
+              </div>`;
+
+        const mailExtra = cat.id === 'mail' ? renderMailTriageBlock() : '';
+
+        return `
+          <article class="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-soft hover:shadow-cardHover transition flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-3 mb-3.5">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${cat.badgeClass}">
+                      ${escapeHtml(cat.name)}
+                    </span>
+                    <span class="text-xs font-semibold text-slate-400 dark:text-slate-500">
+                      ${totalInCat} active
+                    </span>
+                  </div>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
+                    ${escapeHtml(cat.subtitle)}
+                  </p>
+                </div>
+              </div>
+
+              ${tasksHtml}
+            </div>
+
+            ${mailExtra}
+          </article>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       13. INITIALIZATION
+       ========================================================================= */
+
+    document.addEventListener('DOMContentLoaded', function () {
+      initTheme();
+      populateCategorySelects();
+      updateNotificationButtonLabel();
+
+      const dueDateInput = document.getElementById('taskDueDateInput');
+      if (dueDateInput && !dueDateInput.value) {
+        dueDateInput.value = getLocalDateString(0);
+      }
+
+      renderDashboard();
+      triggerDueSummaryNotification(false);
+    });
+  </script>
+</body>
+</html>
